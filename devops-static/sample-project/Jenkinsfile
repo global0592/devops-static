@@ -1,0 +1,52 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKERHUB_CREDENTIALS = credentials('dockerhub-token')
+        DOCKERHUB_USER = "global0592"
+        IMAGE_NAME = "sample-project"
+    }
+
+    stages {
+        stage('Clone Repository') {
+            steps {
+                echo 'Cloning repository from GitHub...'
+                git 'https://github.com/global0592/devops-static.git'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Docker image...'
+                sh 'docker build -t $DOCKERHUB_USER/$IMAGE_NAME:latest ./sample-project'
+            }
+        }
+
+        stage('Push Image to DockerHub') {
+            steps {
+                echo 'Pushing image to DockerHub...'
+                sh 'echo $DOCKERHUB_CREDENTIALS | docker login -u $DOCKERHUB_USER --password-stdin'
+                sh 'docker push $DOCKERHUB_USER/$IMAGE_NAME:latest'
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                echo 'Deploying application on Kubernetes...'
+                sh 'kubectl apply -f ./sample-project/deployment.yaml'
+                sh 'kubectl apply -f ./sample-project/service.yaml'
+                sh 'kubectl get pods'
+                sh 'kubectl get svc'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '✅ Deployment Successful! Access the website via NodePort.'
+        }
+        failure {
+            echo '❌ Pipeline Failed. Check logs for details.'
+        }
+    }
+}
