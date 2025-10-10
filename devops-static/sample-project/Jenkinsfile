@@ -2,51 +2,51 @@ pipeline {
     agent any
 
     environment {
-        DOCKERHUB_CREDENTIALS = credentials('dockerhub-token')
+        DOCKERHUB_CREDENTIALS = credentials('dockerhub-token')  // Your Jenkins DockerHub credential ID
         DOCKERHUB_USER = "global0592"
         IMAGE_NAME = "sample-project"
+        BRANCH_NAME = "main"  // Ensure this matches your GitHub branch
     }
 
     stages {
-        stage('Clone Repository') {
+        stage('Checkout Code') {
             steps {
-                echo 'Cloning repository from GitHub...'
-                git 'https://github.com/global0592/devops-static.git'
+                echo "Repository already checked out by Jenkins SCM on branch ${BRANCH_NAME}."
             }
         }
 
         stage('Build Docker Image') {
             steps {
                 echo 'Building Docker image...'
-                sh 'docker build -t $DOCKERHUB_USER/$IMAGE_NAME:latest ./sample-project'
+                sh "docker build -t ${DOCKERHUB_USER}/${IMAGE_NAME}:latest ./devops-static/sample-project"
             }
         }
 
         stage('Push Image to DockerHub') {
             steps {
-                echo 'Pushing image to DockerHub...'
-                sh 'echo $DOCKERHUB_CREDENTIALS | docker login -u $DOCKERHUB_USER --password-stdin'
-                sh 'docker push $DOCKERHUB_USER/$IMAGE_NAME:latest'
+                echo 'Logging into DockerHub and pushing image...'
+                sh "echo ${DOCKERHUB_CREDENTIALS} | docker login -u ${DOCKERHUB_USER} --password-stdin"
+                sh "docker push ${DOCKERHUB_USER}/${IMAGE_NAME}:latest"
             }
         }
 
         stage('Deploy to Kubernetes') {
             steps {
-                echo 'Deploying application on Kubernetes...'
-                sh 'kubectl apply -f ./sample-project/deployment.yaml'
-                sh 'kubectl apply -f ./sample-project/service.yaml'
-                sh 'kubectl get pods'
-                sh 'kubectl get svc'
+                echo 'Deploying to Kubernetes...'
+                sh "kubectl apply -f ./devops-static/sample-project/deployment.yaml"
+                sh "kubectl apply -f ./devops-static/sample-project/service.yaml"
+                sh "kubectl get pods"
+                sh "kubectl get svc"
             }
         }
     }
 
     post {
         success {
-            echo '✅ Deployment Successful! Access the website via NodePort.'
+            echo '✅ Pipeline completed successfully! Access the app via NodePort.'
         }
         failure {
-            echo '❌ Pipeline Failed. Check logs for details.'
+            echo '❌ Pipeline failed. Check logs for errors.'
         }
     }
 }
